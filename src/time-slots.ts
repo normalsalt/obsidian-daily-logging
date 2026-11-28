@@ -306,6 +306,20 @@ export function firstOpenItem(data: string, heading: string, days = NO_DAYS): st
 	return findOpenItem(itemSection(data, heading, days))?.text ?? null;
 }
 
+/**
+ * firstOpenItem と同じ項目を、子の行ごと取り出し、1段インデントして返す（親の項目は含めない）。
+ * なければ空
+ */
+export function firstOpenBlock(data: string, heading: string, days = NO_DAYS): string[] {
+	const section = itemSection(data, heading, days);
+	const found = findOpenItem(section);
+	if (!found) return [];
+	const base = indentOf(section[found.index] ?? '');
+	let end = found.index + 1;
+	while (end < section.length && indentOf(section[end] ?? '') > base) end++;
+	return section.slice(found.index, end).map((l) => `\t${l.slice(base)}`);
+}
+
 /** 「## 見出し」の節の末尾に1行追加する。見出しがなければ作る */
 export function insertUnderHeading(
 	data: string,
