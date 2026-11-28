@@ -315,7 +315,6 @@ export function insertUnderHeading(
 ): Inserted {
 	const lines = data.split('\n');
 	const headings = findHeadings(lines);
-	const block = [`## ${slot.heading}`, line];
 
 	// 見出しがある場合：次の同レベル以上の見出しの直前（末尾の空行は詰める）。
 	// 末尾の空の箇条書きは消し、空行は追記した行の後ろに残す
@@ -330,20 +329,24 @@ export function insertUnderHeading(
 	}
 
 	// 見出しがない場合：後の時間帯の見出しがあればその前に、なければ末尾に作る。
-	// 前後に空行は入れない（直前の空行と空の箇条書きも詰める）
+	// 直前の空行と空の箇条書きは詰めてから、見出しの上（ファイルの先頭でなければ）と下に空行を1つずつ入れる。
+	// 最後の空行は、後の見出しの前の空行か、ファイルの末尾の改行になる
+	const block = (start: number) => [...(start > 0 ? [''] : []), `## ${slot.heading}`, '', line, ''];
 	const later = new Set(slots.slice(slots.indexOf(slot) + 1).map((s) => s.heading));
 	const laterHeading = headings.find((h) => h.level === 2 && later.has(h.text));
 	if (laterHeading) {
 		let start = laterHeading.index;
 		while (start > 0 && isSpace(lines[start - 1])) start--;
-		lines.splice(start, laterHeading.index - start, ...block);
-		return { data: lines.join('\n'), line: start + block.length - 1 };
+		const added = block(start);
+		lines.splice(start, laterHeading.index - start, ...added);
+		return { data: lines.join('\n'), line: start + added.indexOf(line) };
 	}
 
 	while (lines.length > 0 && isSpace(lines[lines.length - 1])) lines.pop();
 	const start = lines.length;
-	lines.push(...block, '');
-	return { data: lines.join('\n'), line: start + block.length - 1 };
+	const added = block(start);
+	lines.push(...added);
+	return { data: lines.join('\n'), line: start + added.indexOf(line) };
 }
 
 /**
