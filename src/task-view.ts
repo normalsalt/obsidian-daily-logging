@@ -39,6 +39,8 @@ export class TaskView extends ItemView {
 
 	/** 一覧を描く場所（上部のボタンは描き直さない） */
 	private listEl: HTMLElement | null = null;
+	/** 上端に固定する、実行中のグループの入れ物 */
+	private pinnedListEl: HTMLElement | null = null;
 
 	/** 今表示しているグループの見出しの名前と、実行中か、今の時間帯のグループか、スキップ済みか */
 	private shownGroups: { title: string; running: boolean; current: boolean; skipped: boolean }[] =
@@ -105,8 +107,10 @@ export class TaskView extends ItemView {
 		root.empty();
 		root.addClass('daily-logging-tasks');
 
-		// サイドバーではビューのヘッダーが表示されないので、本文の上部にボタンを置く
-		const header = root.createDiv({ cls: 'nav-header' });
+		// サイドバーではビューのヘッダーが表示されないので、本文の上部にボタンを置く。
+		// ボタンと実行中のグループは、スクロールしても上端に残す
+		const pinned = root.createDiv({ cls: 'daily-logging-pinned' });
+		const header = pinned.createDiv({ cls: 'nav-header' });
 		const buttons = header.createDiv({ cls: 'nav-buttons-container' });
 
 		// デイリーノートの移動（前・今日・次）。無効なボタンは押しても何もしない
@@ -150,6 +154,7 @@ export class TaskView extends ItemView {
 			void this.plugin.fetchCalendar().finally(() => this.render());
 		});
 
+		this.pinnedListEl = pinned.createDiv({ cls: ['daily-logging-list', 'daily-logging-running-list'] });
 		this.listEl = root.createDiv({ cls: 'daily-logging-list' });
 		this.registerAutoRefresh();
 		this.render();
@@ -267,6 +272,7 @@ export class TaskView extends ItemView {
 		this.elapsedEls = [];
 		this.updateDailyNav();
 		root.empty();
+		this.pinnedListEl?.empty();
 		// 描き終えてから、見積時間のない行の高さを測る（行の高さを広げる基準）
 		window.requestAnimationFrame(() => this.measureRowHeight());
 
@@ -296,7 +302,9 @@ export class TaskView extends ItemView {
 			const collapsed = this.isCollapsed({ title, skipped: group === GROUP_SKIPPED });
 
 			// 見出しを押すと、グループを閉じたり開いたりする（見出しには件数を出す）
-			const section = root.createDiv({ cls: 'daily-logging-group' });
+			// 実行中のグループは、上端に固定する入れ物に描く
+			const parent = group === GROUP_RUNNING ? (this.pinnedListEl ?? root) : root;
+			const section = parent.createDiv({ cls: 'daily-logging-group' });
 			section.toggleClass('is-collapsed', collapsed);
 			const heading = section.createEl('h4', {
 				attr: { role: 'button', tabindex: '0', 'aria-expanded': String(!collapsed) },
@@ -462,16 +470,16 @@ export class TaskView extends ItemView {
 	}
 
 	/**
-	 * 見積時間のない、ボタンのある行の高さを測り、一覧の CSS 変数に入れる。
+	 * 見積時間のない、ボタンのある行の高さを測り、ビュー（固定した実行中のグループも含む）の CSS 変数に入れる。
 	 * 一覧が隠れていて測れない（0）ときや、そういう行がないときは、前の値のままにする
 	 */
 	private measureRowHeight(): void {
-		const root = this.listEl;
-		const row = root?.querySelector<HTMLElement>(
+		const root = this.contentEl;
+		const row = root.querySelector<HTMLElement>(
 			'.daily-logging-task:not(.has-estimate):not(.daily-logging-empty-row)',
 		);
 		const height = row?.getBoundingClientRect().height ?? 0;
-		if (root && height > 0) root.setCssProps({ '--daily-logging-row-height': `${height}px` });
+		if (height > 0) root.setCssProps({ '--daily-logging-row-height': `${height}px` });
 	}
 
 	/** 残り時間と、実行中のタスクの経過時間を書き換える */

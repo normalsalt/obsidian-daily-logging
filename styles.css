@@ -18,6 +18,28 @@
 	padding: 0 0 var(--size-4-8);
 }
 
+/*
+ * 上部のボタンと実行中のグループは、スクロールしても上端に残す（スクロールするのはビューの本体）。
+ * 下を流れる行が透けないよう、サイドバーと同じ背景にする
+ */
+.daily-logging-pinned {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background-color: var(--background-secondary);
+}
+
+/* 実行中のグループは、多くても高さの半分までにして中でスクロールする。下の一覧との間の余白は一覧の側に任せる */
+.daily-logging-list.daily-logging-running-list {
+	max-height: 50vh;
+	overflow-y: auto;
+	padding-bottom: 0;
+}
+
+.daily-logging-running-list:empty {
+	display: none;
+}
+
 /* 上部のボタンは、ファイルエクスプローラーと同じ余白で、中央に詰めて並べる */
 .daily-logging-tasks .nav-header {
 	padding: var(--size-4-2);

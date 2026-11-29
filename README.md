@@ -71,7 +71,7 @@ Within each time slot, two or more tasks with the same first tag are shown toget
 
 Click the heading of a group to collapse or expand it. The heading shows the number of tasks in the group. A collapsed group stays collapsed until you expand it. The headings of the running tasks and the current time slot are shown in the accent color. The button at the top of the list collapses every group except the running tasks and the current time slot. When they are already collapsed, it expands all groups except the **Skipped** group. To collapse the current time slot too, turn off **Keep the current time slot open** in the settings.
 
-The buttons at the top of the task list open daily notes. The middle one opens today's daily note, and creates it if it doesn't exist yet. The left and right ones open the closest existing daily note before or after the one you have open, even if some days are missing. If you don't have a daily note open, they start from today.
+The buttons at the top of the task list open daily notes. The middle one opens today's daily note, and creates it if it doesn't exist yet. The left and right ones open the closest existing daily note before or after the one you have open, even if some days are missing. If you don't have a daily note open, they start from today. These buttons and the running tasks stay at the top of the list when you scroll.
 
 Running tasks and the tasks in the current time slot are highlighted. A running task shows the time since it started, in place of its scheduled time. The time of a task with `scheduled` is shown in bold and orange, so you can tell it from a task with only `time`. If no time is shown, its name is bold instead.
 
