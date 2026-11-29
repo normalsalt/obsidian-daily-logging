@@ -126,7 +126,7 @@ Each button shows an icon and its label. You can choose the icons in the **Butto
 
 The **Start task**, **End task**, **Interrupt task**, and **Skip task** commands work on the file that is currently open. You can assign hotkeys to them.
 
-To log something that isn't in the list, such as a phone call, press the lightning button at the top of the task list, or use the **Log an interruption** command. Enter a name and press Enter. Every running task is interrupted, and the name is logged with the start label, such as `- 14:05 Phone call started`. The name is written as you typed it, so type `[[ ]]` around it if you want a link. The interruption itself isn't tracked as a running task.
+To log something that isn't in the list, such as a phone call, press the lightning button at the top of the task list, or use the **Log an interruption** command. Enter a name and press Enter. Every running task is interrupted, and the name is logged with the start label, such as `- 14:05 Phone call started`. To log it another way, press one of the other buttons: **End** logs `- 14:30 Phone call ended`, **Forgot to start** logs `- ??:?? Phone call started`, and **Already done** logs `- ??:?? Phone call done (??:??)`. Running tasks are interrupted only by **Start** and **Forgot to start**. The name is written as you typed it, so type `[[ ]]` around it if you want a link. The interruption itself isn't tracked as a running task.
 
 After you start, interrupt, end, or skip a task, the daily note opens in a new tab, with the cursor on the bullet under the new line (or on the new line, if the bullet is turned off). If the daily note is already open, its tab is shown instead. You can turn this off with **Show the logged line** in the settings. To skip a task without logging it, turn off **Log skipped tasks**.
 
@@ -157,7 +157,7 @@ With the [Obsidian CLI](https://help.obsidian.md/cli), you can list and log task
 | `daily-logging:done`           | Same as **Already done**                                                     |
 | `daily-logging:schedule`       | Sets `scheduled` with `at=`, such as `at="2026-12-01 14:00"`, `at=2026-12-01`, or `at=14:00` for today. Add `clear` instead to clear it. Nothing is logged. A task skipped today shows up again when you schedule it for today |
 | `daily-logging:create`         | Creates a task note at the top level of the vault. Add `repeat=` for a repeating task, or `at=` for a one-time task. See below |
-| `daily-logging:interruption`   | Logs an interruption, such as `name="Phone call"`                            |
+| `daily-logging:interruption`   | Logs an interruption, such as `name="Phone call"`. Add `kind=end`, `kind=forgot-start`, or `kind=done` to log it like the buttons |
 | `daily-logging:bedtime`        | Shows how many tasks would be skipped. Add `confirm` to go to bed            |
 | `daily-logging:fetch-calendar` | Fetches calendar events                                                      |
 

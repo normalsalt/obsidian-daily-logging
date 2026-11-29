@@ -3,6 +3,7 @@ import type { CliData, CliFlags, TFile } from 'obsidian';
 import type DailyLoggingPlugin from './main';
 import { NO_DAILY_NOTES_MESSAGE, getDailyNotes, isDailyNote, reportError } from './daily-notes';
 import type { LoggedLine } from './daily-notes';
+import type { InterruptionKind } from './link-modal';
 import {
 	GROUP_OTHER,
 	GROUP_RUNNING,
@@ -158,13 +159,28 @@ export function registerCli(plugin: DailyLoggingPlugin): void {
 
 	add(
 		'interruption',
-		'Interrupt every running task and log an interruption',
-		{ name: { value: '<text>', description: 'What interrupted you', required: true } },
+		'Log an interruption. Starting one interrupts every running task',
+		{
+			name: { value: '<text>', description: 'What interrupted you', required: true },
+			kind: {
+				value: 'start|end|forgot-start|done',
+				description: 'What to log (default: start). forgot-start and done log ??:?? as the time',
+			},
+		},
 		async (params) => {
 			const name = (params.name ?? '').trim();
 			if (name === '' || name === 'true') throw new CliError('Enter a name with name=<text>.');
+			const kinds: Record<string, InterruptionKind> = {
+				start: 'start',
+				end: 'end',
+				'forgot-start': 'forgotStart',
+				done: 'done',
+			};
+			const value = flagValue(params, 'kind') || 'start';
+			const kind = kinds[value];
+			if (!kind) throw new CliError(`Unknown kind: ${value}. Use start, end, forgot-start, or done.`);
 			requireDailyNotes(plugin);
-			return loggedText(await plugin.logInterruption(name, false));
+			return loggedText(await plugin.logInterruption(name, kind, false));
 		},
 	);
 

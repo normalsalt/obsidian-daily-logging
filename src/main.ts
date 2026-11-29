@@ -68,7 +68,7 @@ import {
 	SleepConfirmModal,
 	findLinks,
 } from './link-modal';
-import type { FoundLink } from './link-modal';
+import type { FoundLink, InterruptionKind } from './link-modal';
 import { registerCli } from './cli';
 import { isOnSide, routeOpenFile } from './tiles';
 import type { Side } from './tiles';
@@ -592,25 +592,37 @@ export default class DailyLoggingPlugin extends Plugin {
 
 	/** 割り込みタスクの名前を入力するモーダルを出し、確定したら記録する。done は記録の後に呼ぶ */
 	openInterruptionModal(done?: () => void): void {
-		new InterruptionModal(this.app, (name) => {
-			void this.logInterruption(name)
+		new InterruptionModal(this.app, (name, kind) => {
+			void this.logInterruption(name, kind)
 				.catch(reportError)
 				.finally(() => done?.());
 		}).open();
 	}
 
 	/**
-	 * 割り込みタスクを記録する。実行中のタスクを開始の古い順にすべて中断してから、
-	 * 今の時間帯に「- HH:mm 名前 開始の言葉」（リンクなし）を記録する。途中の中断ではデイリーノートを表示しない。
+	 * 割り込みタスクを記録する。開始と開始済みなら、実行中のタスクを開始の古い順にすべて中断してから記録する。
+	 * 今の時間帯に「- HH:mm 名前 言葉」（リンクなし）を記録する。開始済みは「??:?? 名前 開始の言葉」、
+	 * 終了済みは「??:?? 名前 実行済みの言葉 (??:??)」（タスクの押し忘れの記録と同じ形）。
+	 * 追跡しないので、終了に所要時間は付けない。途中の中断ではデイリーノートを表示しない。
 	 * ui が false なら、最後に記録した行も表示しない（CLI から実行するとき）。記録した行を返す
 	 */
-	async logInterruption(name: string, ui = true): Promise<LoggedLine | null> {
+	async logInterruption(name: string, kind: InterruptionKind = 'start', ui = true): Promise<LoggedLine | null> {
 		if (!this.ensureDailyNotes()) return null;
 
-		for (const file of this.runningTasks()) await this.finishTask(file, 'interrupt', false);
+		if (kind === 'start' || kind === 'forgotStart') {
+			for (const file of this.runningTasks()) await this.finishTask(file, 'interrupt', false);
+		}
 
 		const now = moment();
-		const text = `- ${now.format('HH:mm')} ${name} ${this.taskLabels().start}`;
+		const labels = this.taskLabels();
+		const label = {
+			start: labels.start,
+			end: labels.end,
+			forgotStart: labels.start,
+			done: `${labels.done} (${UNKNOWN_TIME})`,
+		}[kind];
+		const time = kind === 'forgotStart' || kind === 'done' ? UNKNOWN_TIME : now.format('HH:mm');
+		const text = `- ${time} ${name} ${label}`;
 		const below = this.settings.childBullet ? ['\t- '] : [];
 		const logged = await this.logLine(now, () => true, () => text, below);
 		if (ui) await this.showLoggedLine(logged, this.settings.childBullet);

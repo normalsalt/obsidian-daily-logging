@@ -144,11 +144,14 @@ export class SleepConfirmModal extends Modal {
 	}
 }
 
-/** 割り込みタスクの名前を入力するモーダル */
+/** 割り込みタスクの記録の種類。開始、終了、開始済み（開始忘れ）、終了済み（実行済み） */
+export type InterruptionKind = 'start' | 'end' | 'forgotStart' | 'done';
+
+/** 割り込みタスクの名前を入力し、記録の種類をボタンで選ぶモーダル */
 export class InterruptionModal extends Modal {
 	constructor(
 		app: App,
-		private onConfirm: (name: string) => void,
+		private onConfirm: (name: string, kind: InterruptionKind) => void,
 	) {
 		super(app);
 	}
@@ -158,26 +161,38 @@ export class InterruptionModal extends Modal {
 		const input = new TextComponent(this.contentEl).setPlaceholder('Task name');
 		input.inputEl.addClass('daily-logging-interruption-input');
 
-		const row = this.contentEl.createDiv({ cls: 'modal-button-container' });
-		const ok = row.createEl('button', { cls: 'mod-cta', text: 'Start' });
-		row.createEl('button', { text: 'Cancel' }).addEventListener('click', () => this.close());
-
 		// 空なら確定できない
 		const name = () => input.getValue().trim();
-		const confirm = () => {
+		const confirm = (kind: InterruptionKind) => {
 			if (name() === '') return;
 			const value = name();
 			this.close();
-			this.onConfirm(value);
+			this.onConfirm(value, kind);
 		};
-		ok.disabled = true;
-		input.onChange(() => (ok.disabled = name() === ''));
-		ok.addEventListener('click', confirm);
-		// 日本語入力の変換を確定する Enter では、確定しない
+
+		const row = this.contentEl.createDiv({ cls: 'modal-button-container' });
+		const kinds: [InterruptionKind, string][] = [
+			['start', 'Start'],
+			['end', 'End'],
+			['forgotStart', 'Forgot to start'],
+			['done', 'Already done'],
+		];
+		const buttons = kinds.map(([kind, text]) => {
+			const button = row.createEl('button', { text });
+			if (kind === 'start') button.addClass('mod-cta');
+			button.disabled = true;
+			button.addEventListener('click', () => confirm(kind));
+			return button;
+		});
+		row.createEl('button', { text: 'Cancel' }).addEventListener('click', () => this.close());
+		input.onChange(() => {
+			for (const button of buttons) button.disabled = name() === '';
+		});
+		// Enter は開始。日本語入力の変換を確定する Enter では、確定しない
 		input.inputEl.addEventListener('keydown', (evt) => {
 			if (evt.key === 'Enter' && !evt.isComposing) {
 				evt.preventDefault();
-				confirm();
+				confirm('start');
 			}
 		});
 		input.inputEl.focus();
